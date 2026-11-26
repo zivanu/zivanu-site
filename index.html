@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حاسبة أمبير السلك</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#b8612a">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أمبير السلك">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: بسيط ومباشر، ثلاث خانات ورقم واحد
@@ -188,6 +194,7 @@ $('mCu').addEventListener('click',()=>{mat='cu';fillSizes();run()});
 $('mAl').addEventListener('click',()=>{mat='al';fillSizes();run()});
 ids.forEach(k=>$(k).addEventListener('input',run));
 run();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
 </script>
 </body>
