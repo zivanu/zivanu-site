@@ -102,11 +102,11 @@ tr.sel td{background:color-mix(in srgb,var(--m1) 18%,transparent);font-weight:70
   <summary>إعدادات إضافية (اختياري)</summary>
   <div class="grid">
    <div><label for="typ">نوع الكيبل</label><select id="typ"><option value="twin">سنكل — سلكين (حار + بارد) 220V</option><option value="four">ثري فيز — 3 حار + بارد 380V</option><option value="one">سلك مفرد — خط واحد 220V</option></select></div>
-   <div><label for="tmp" id="tmpL">حرارة الجو (°م)</label><input id="tmp" type="number" inputmode="decimal" value="50"><div class="hint">50 = صيف العراق بالظل</div></div>
+   <div><label for="tmp" id="tmpL">حرارة الجو (°م)</label><input id="tmp" type="number" inputmode="decimal" value="40"><div class="hint">40 = داخل البيوت والجدران بالصيف. 50 لسطح أو مكان مكشوف بالظل</div></div>
    <div><label class="chk"><input id="sun" type="checkbox"> ممدود تحت الشمس المباشرة</label><div class="hint">يضيف حوالي 15°م على حرارة السلك</div></div>
    <div><label for="how">طريقة التمديد</label><select id="how"><option value="air">على الجدار / بالهواء</option><option value="pipe">داخل بوري</option><option value="soil">مدفون بالأرض</option></select></div>
    <div><label for="ins">العازل</label><select id="ins"><option value="pvc">PVC (العادي)</option><option value="xlpe">XLPE</option></select></div>
-   <div><label for="vd">أقصى هبوط جهد (%)</label><input id="vd" type="number" inputmode="decimal" min="1" max="15" step="0.5" value="5"></div>
+   <div><label for="vd">أقصى هبوط جهد (%)</label><input id="vd" type="number" inputmode="decimal" min="1" max="15" step="0.5" value="7"></div>
   </div>
  </details>
 
@@ -146,10 +146,16 @@ function calc(i,o,m){
  const tEff=o.how=='soil'?o.t:o.t+(o.sun?15:0);
  const kt=lerp(tEff,(o.how=='soil'?TG:TA)[o.ins]);
  const ith=base*kt, tmax=o.ins=='pvc'?70:90;
- const R=(m=='al'?RA[i]*(1+.00403*(tmax-20)):RC[i]*(1+.00393*(tmax-20)))/1000, X=.08/1000, pf=.85;
- const z=(o.ph==1?2:Math.sqrt(3))*o.L*(R*pf+X*Math.sqrt(1-pf*pf));
- const ivd=o.V*o.vd/100/z;
- return{ith,ivd,kt,tEff,I:Math.min(ith,ivd),z};
+ // مقاومة السلك على حرارته الفعلية بالحمل (مو على أقصى حرارة) — حساب واقعي بدون مبالغة
+ const X=.08/1000, pf=.85;
+ let T=tmax,z,ivd,I;
+ for(let k=0;k<4;k++){
+  const R=(m=='al'?RA[i]*(1+.00403*(T-20)):RC[i]*(1+.00393*(T-20)))/1000;
+  z=(o.ph==1?2:Math.sqrt(3))*o.L*(R*pf+X*Math.sqrt(1-pf*pf));
+  ivd=o.V*o.vd/100/z; I=Math.min(ith,ivd);
+  T=ith>0?tEff+(tmax-tEff)*(I/ith)**2:tmax;
+ }
+ return{ith,ivd,kt,tEff,I,z};
 }
 
 function fillSizes(){
@@ -167,7 +173,7 @@ function run(){
  $('tmpL').textContent=o.how=='soil'?'حرارة التربة (°م)':'حرارة الجو (°م)';
  document.body.classList.toggle('al',mat=='al');
  $('mCu').setAttribute('aria-pressed',mat=='cu');$('mAl').setAttribute('aria-pressed',mat=='al');
- try{const s={mat};ids.forEach(k=>s[k]=k=='sun'?$(k).checked:$(k).value);localStorage.setItem('ampCalc',JSON.stringify(s))}catch(e){}
+ try{const s={mat};ids.forEach(k=>s[k]=k=='sun'?$(k).checked:$(k).value);localStorage.setItem('ampCalc3',JSON.stringify(s))}catch(e){}
 
  const r=calc(o.i,o,mat); if(!r)return;
  const I=r.I, dv=I*r.z, Ve=o.V-dv;
@@ -188,7 +194,7 @@ function run(){
  $('all').innerHTML=S.map((s,i)=>{const a=calc(i,o,'cu'),b=calc(i,o,'al');return`<tr class="${i==o.i?'sel':''}"><td>${s} ملم²</td><td class="n">${f(a.I,1)} A</td><td class="n">${b?f(b.I,1)+' A':'—'}</td></tr>`}).join('');
 }
 
-try{const s=JSON.parse(localStorage.getItem('ampCalc')||'{}');if(s.mat)mat=s.mat;fillSizes();ids.forEach(k=>{if(s[k]!=null){if(k=='sun')$(k).checked=s[k];else $(k).value=s[k]}});if(mat=='al'&&!RA[+$('sz').value])$('sz').value=4}catch(e){fillSizes()}
+try{const s=JSON.parse(localStorage.getItem('ampCalc3')||'{}');if(s.mat)mat=s.mat;fillSizes();ids.forEach(k=>{if(s[k]!=null){if(k=='sun')$(k).checked=s[k];else $(k).value=s[k]}});if(mat=='al'&&!RA[+$('sz').value])$('sz').value=4}catch(e){fillSizes()}
 if(!$('sz').options.length)fillSizes();
 $('mCu').addEventListener('click',()=>{mat='cu';fillSizes();run()});
 $('mAl').addEventListener('click',()=>{mat='al';fillSizes();run()});
